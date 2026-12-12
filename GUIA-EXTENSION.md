@@ -305,7 +305,7 @@ Así `CarenciaDias` siempre coincide con la carencia de UE.
 
 ### Paso 3. Application y API
 
-**3.1 DTO** (`server/src/Aguacates.Application/Lotes/EstadoLoteDto.cs`). Campo nuevo al final; en JSON sale como `mercado` (la API usa `snake_case`). Es un cambio **aditivo** del contrato: los clientes actuales lo ignoran.
+**3.1 DTO** (`server/src/Aguacates.Application/Lotes/Dtos/EstadoLoteDto.cs`). Campo nuevo al final; en JSON sale como `mercado` (la API usa `snake_case`). Es un cambio **aditivo** del contrato: los clientes actuales lo ignoran.
 
 ```csharp
 public sealed record EstadoLoteDto(

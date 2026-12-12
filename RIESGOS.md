@@ -1,6 +1,6 @@
 # Registro de riesgos técnicos
 
-Riesgos del corte vertical (API de aplicaciones y estado de lotes, y su cliente). La probabilidad y el impacto se valoran en el contexto de la finca LE: 48 lotes, hasta 75 aplicaciones por día, celulares compartidos entre turnos, señal intermitente y exportación a la UE, donde una cosecha errada cuesta el lote de cosecha completo.
+Riesgos de esta funcionalidad (API de aplicaciones y estado de lotes, y su cliente). La probabilidad y el impacto se valoran en el contexto de la finca LE: 48 lotes, hasta 75 aplicaciones por día, celulares compartidos entre turnos, señal intermitente y exportación a la UE, donde una cosecha errada cuesta el lote de cosecha completo.
 
 | ID | Riesgo | Probabilidad | Impacto | Mitigación implementada | Mitigación pendiente/recomendada |
 |---|---|---|---|---|---|

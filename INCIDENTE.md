@@ -60,7 +60,7 @@ La v1 de la API calculaba el estado con las **500 aplicaciones más recientes de
   - `fin=2026-10-30T20:15:00Z` equivale a 2026-10-30 15:15 en Colombia: la conversión es correcta.
   - Un desfase de 5 horas no puede ocultar una carencia de 21 días: el 13-nov faltaban 7 días para el 20-nov.
   - El DEBUG muestra la causa real: `aplicaciones_en_ventana=0 cosecha_desde=null`. La aplicación no se evaluó; no se evaluó mal.
-- **Veredicto:** **descartada como causa raíz**. Sin embargo, contar los días calendario en UTC sí sería un defecto latente distinto: una aplicación terminada a las 10:00 del 3-nov habilitaría la cosecha el 9-nov a las 19:00, 5 horas antes de lo permitido. El nuevo corte lo evita (D-05).
+- **Veredicto:** **descartada como causa raíz**. Sin embargo, contar los días calendario en UTC sí sería un defecto latente distinto: una aplicación terminada a las 10:00 del 3-nov habilitaría la cosecha el 9-nov a las 19:00, 5 horas antes de lo permitido. Esta funcionalidad lo evita (D-05).
 
 ### H5. El celular mostró un estado guardado (caché) y no el actual
 
@@ -106,7 +106,7 @@ El estado de cosecha se calculaba con una **ventana por cantidad**: las 500 apli
 5. **Datos sin vigencia visible.** cel-04 mostró datos de otro turno (12-nov 14:02) sin advertir su antigüedad ni impedir asignar con ellos.
 6. **Sin control previo a la cosecha.** El laboratorio detecta el problema después de cosechar, cuando la fruta ya está perdida.
 
-## Cómo el nuevo corte evita que se repita
+## Cómo esta funcionalidad evita que se repita
 
 | Control | Dónde | Prueba que lo demuestra |
 |---|---|---|
@@ -120,9 +120,9 @@ El estado de cosecha se calculaba con una **ventana por cantidad**: las 500 apli
 
 ## Acciones recomendadas
 
-1. **Inmediato (v1 en producción):** desactivar la regla `null` = HABILITADO en el celular y ampliar la ventana a una ventana por tiempo de al menos la carencia máxima del catálogo más un margen, hasta desplegar el nuevo corte.
+1. **Inmediato (v1 en producción):** desactivar la regla `null` = HABILITADO en el celular y ampliar la ventana a una ventana por tiempo de al menos la carencia máxima del catálogo más un margen, hasta desplegar esta funcionalidad.
 2. **Revisión retroactiva:** recalcular con todas las aplicaciones el estado de los lotes cosechados desde el 1 de octubre (cuando la ventana bajó de 21 días) y cruzarlo con los lotes de cosecha enviados al laboratorio o exportados.
-3. **Desplegar el nuevo corte** con sus pruebas de regresión (`IncidenteLE09Tests`) como parte obligatoria de la integración continua.
+3. **Desplegar esta funcionalidad** con sus pruebas de regresión (`IncidenteLE09Tests`) como parte obligatoria de la integración continua.
 4. **Monitoreo:** alertar si una consulta de estado alcanza un tope de lectura, y registrar `calculado_en` y la antigüedad del dato mostrado en cada asignación de cuadrilla.
 5. **Control de proceso:** que la asignación de cuadrilla quede registrada con el estado y el `calculado_en` usados, para auditoría.
 6. **Pruebas con volumen de temporada alta** (75 aplicaciones por día, 40.000 en el historial) en TEST antes de cada versión.

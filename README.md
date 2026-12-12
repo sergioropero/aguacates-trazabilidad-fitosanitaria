@@ -1,4 +1,4 @@
-# Aguacates Cordillera — Trazabilidad fitosanitaria (corte vertical)
+# Aguacates Cordillera — Trazabilidad fitosanitaria
 
 Registro de aplicaciones fitosanitarias y estado de cosecha de los lotes de la finca La Esperanza (LE).
 Prueba técnica DS-FS-20261119-7lzn. Decisiones en [DECISIONES.md](DECISIONES.md), análisis del incidente en
