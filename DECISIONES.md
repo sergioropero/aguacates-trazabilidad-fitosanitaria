@@ -84,7 +84,7 @@ Inicio: 2026-12-12 14:03:56 · Fin de la Parte 1: 2026-12-12 15:00 · Fin: <hora
 - **Alternativas consideradas:**
   - Mantener la regla de la v1 (null o fecha pasada = habilitado): simple. Contra: es la causa del incidente.
   - El servidor devuelve siempre un estado explícito y el cliente no muestra HABILITADO si el dato tiene más de 10 minutos.
-- **Decisión:** La segunda. El cliente nunca deduce el estado de una fecha nula; con datos de más de 10 minutos muestra el listado como "Desactualizado: no usar para asignar cuadrillas", sin el indicador verde de habilitado.
+- **Decisión:** La segunda. El cliente nunca deduce el estado de una fecha nula; con datos de más de 10 minutos muestra el listado como "Datos desactualizados: no usar para asignar cuadrillas", sin el indicador verde de habilitado.
 - **Por qué:** Requisito de vigencia y riesgo de exportación: una cosecha errada cuesta el lote completo (2.840 kg retenidos).
 - **Consecuencias y trade-offs:** Sin señal, el coordinador ve información pero no la confirmación de habilitado; se prefiere el falso negativo al falso positivo.
 - **Dónde se ve:** Respuesta `EstadoLote`, pantalla de lotes.
