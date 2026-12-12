@@ -1,0 +1,15 @@
+{
+  "name": "aguacates-trazabilidad-fitosanitaria",
+  "private": true,
+  "description": "Single entry point to install and test server and client.",
+  "scripts": {
+    "install:all": "dotnet restore server && npm --prefix client ci",
+    "test": "dotnet test server && npm --prefix client test",
+    "test:server": "dotnet test server",
+    "test:client": "npm --prefix client test",
+    "test:rendimiento": "dotnet test server --filter Category=Performance --logger \"console;verbosity=detailed\"",
+    "tokens": "dotnet run --project server/src/Aguacates.Api -- generar-tokens",
+    "api": "dotnet run --project server/src/Aguacates.Api",
+    "web": "npm --prefix client run dev"
+  }
+}
