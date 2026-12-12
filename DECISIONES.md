@@ -1,5 +1,5 @@
 # Registro de decisiones — DS-FS-20261119-7lzn
-Inicio: 2026-12-12 14:03:56 · Fin de la Parte 1: <hora> · Fin: <hora>
+Inicio: 2026-12-12 14:03:56 · Fin de la Parte 1: 2026-12-12 15:00 · Fin: <hora>
 
 ## Supuestos
 | # | Supuesto | Por qué lo asumí | Qué cambiaría si es falso |
@@ -13,6 +13,9 @@ Inicio: 2026-12-12 14:03:56 · Fin de la Parte 1: <hora> · Fin: <hora>
 | S-07 | El determinante es la aplicación con la fecha de cosecha permitida más tardía; en empate, la de fin más reciente. Un lote sin aplicaciones no tiene determinante y está HABILITADO de forma explícita (no por ausencia de dato). | El glosario define el determinante como la aplicación que fija la fecha de cosecha. | Cambiaría el campo `determinante` de la respuesta, no el estado. |
 | S-08 | Un lote BLOQUEADO lo sigue estando aunque hayan vencido carencia y reingreso, porque solo el laboratorio lo libera (fuera de este corte). | El glosario dice "hasta que el laboratorio lo libere". | Habría que modelar la liberación como un evento adicional. |
 | S-09 | La cédula enmascarada muestra siempre los 4 últimos dígitos (`XXXX2877`). | Formato del contrato y de los registros de la v1. | Solo cambiaría la función de enmascarado. |
+| S-10 | En un lote BLOQUEADO, el determinante es la aplicación con dosis excedida más reciente. | Es la que impide cosechar, aunque no fije la fecha. | Cambiaría solo el campo `determinante` de los lotes bloqueados. |
+| S-11 | Las fechas del catálogo y de las aplicaciones registradas no cambian si el agrónomo modifica el catálogo: cada aplicación conserva las reglas vigentes al registrarla. | Trazabilidad: la aplicación es un hecho inmutable. | Habría que recalcular las fechas derivadas al cambiar el catálogo. |
+| S-12 | Se admite una tolerancia de 2 minutos en "no futura" por diferencias de reloj de los celulares. | El cliente propone "ahora" por defecto y los relojes no están sincronizados. | Se rechazaría el envío con el reloj del celular adelantado unos segundos. |
 
 ## Decisiones
 ### D-01 Stack tecnológico alineado con IAS
@@ -158,8 +161,9 @@ Inicio: 2026-12-12 14:03:56 · Fin de la Parte 1: <hora> · Fin: <hora>
 - **Contexto:** Se quiere una clase genérica de respuestas como en CreacionItems (`StatusResponse<T>`), pero el contrato fija respuestas exactas (201 con Aplicacion, 400 con `errores`, GET con `items`, `pagina`, `tamano`, `total`, `calculado_en`).
 - **Alternativas consideradas:**
   - Envolver todo en `StatusResponse<T>`: consistencia con CreacionItems. Contra: rompe el contrato dado.
-  - Genéricos alineados al contrato: `PagedResult<T>` para listados y `ErrorResponse` con `errores` para validación; `Result<T>` interno entre handlers y endpoints.
-- **Decisión:** La segunda; el cliente usa los mismos tipos genéricos (`PagedResult<T>`, `ApiError`).
+  - Genéricos alineados al contrato: `PagedResult<T>` para listados y `ErrorResponse` con `errores` para validación.
+  - Agregar un `Result<T>` interno entre handlers y endpoints: evita excepciones en el flujo. Contra: más código en cada endpoint para dos casos de uso.
+- **Decisión:** `PagedResult<T>` y `ErrorResponse`; los errores de negocio viajan como excepciones tipadas (`ValidacionException`, `NoEncontradoException`, `ConflictoIdempotenciaException`) que el middleware traduce (D-14). Se descartó `Result<T>` por tiempo y porque el middleware centraliza la traducción. El cliente usa los mismos tipos (`PagedResult<T>`, `CampoError`).
 - **Por qué:** Reutilización sin violar el contrato.
 - **Consecuencias y trade-offs:** Difiere de la convención de CreacionItems; se justifica por el contrato.
 - **Dónde se ve:** `Application/Common`, `client/src/infrastructure/http`.
@@ -175,6 +179,125 @@ Inicio: 2026-12-12 14:03:56 · Fin de la Parte 1: <hora> · Fin: <hora>
 - **Consecuencias y trade-offs:** Los mensajes de 500 son menos informativos para el usuario; el diagnóstico se hace con el `traceId`.
 - **Dónde se ve:** `server/src/*.Api/Middleware`, `client/src/infrastructure/http`.
 
+### D-15 Lectura del estado en dos pasos con consultas por rango (guiado por la medición)
+- **Tema:** rendimiento
+- **Contexto:** La primera versión (JOIN contra un GROUP BY por lote) midió p95 = 462 ms con 60 lotes y 40.000 aplicaciones, por encima de los 250 ms exigidos.
+- **Alternativas consideradas:**
+  - Tabla de proyección por lote actualizada en el POST: lectura trivial. Contra: concurrencia por lote y riesgo de desincronización; más código.
+  - Funciones propias de SQLite (columnas "bare" con MAX): rápidas. Contra: no portables a SQL Server.
+  - Dos pasos: (1) MAX por lote con subconsultas correlacionadas sobre el índice (búsquedas puntuales, 3 ms); (2) traer solo filas desde el menor de esos máximos, más las de dosis excedida, con tres consultas por rango unidas por UNION; el filtro exacto por lote se hace en memoria.
+- **Decisión:** Dos pasos. Se encontraron y corrigieron dos causas medidas: un OR entre condiciones obligaba a recorrer todo el índice de la finca, y una columna booleana sin comparación explícita (`DosisExcedida`) no se usaba como clave de índice en SQLite (se compara con un parámetro).
+- **Por qué:** Mantiene la corrección (todas las aplicaciones participan en el MAX, sin ventana) y es LINQ portable. Resultado medido: p95 = 14 ms.
+- **Consecuencias y trade-offs:** Si un lote no tiene aplicaciones recientes, el rango del paso 2 crece (sigue siendo correcto, solo más lento). Índices adicionales encarecen un poco la escritura.
+- **Dónde se ve:** `Infrastructure/Persistencia/Repositorios.cs` (`ObtenerVigentesAsync`), `AppDbContext.cs`, `tests/.../Rendimiento`.
+
+### D-16 Escrituras en SQLite: WAL y cola en proceso
+- **Tema:** rendimiento
+- **Contexto:** 20 POST concurrentes midieron p95 = 2,2 s: SQLite admite un solo escritor y los reintentos por `SQLITE_BUSY` tienen esperas largas.
+- **Alternativas consideradas:**
+  - Subir el timeout de bloqueo: no reduce la espera.
+  - Modo WAL (lectores no bloquean al escritor) y un `SemaphoreSlim` que encola las escrituras dentro del proceso.
+  - Cambiar a SQL Server localmente: resuelve con bloqueo por fila. Contra: D-02.
+- **Decisión:** WAL + cola en proceso. Resultado medido: p95 = 36 ms con 20 concurrentes.
+- **Por qué:** Es la limitación propia del motor local; en TEST/PRD (SQL Server) la cola no es necesaria.
+- **Consecuencias y trade-offs:** La cola solo funciona con una instancia de la API (aceptable con SQLite, que tampoco escala horizontalmente).
+- **Dónde se ve:** `Repositorios.cs` (`AgregarAsync`), `DatosIniciales.cs`.
+
+### D-17 Misma clave de idempotencia con otros datos: 409, y el cliente rota la clave
+- **Tema:** patrón
+- **Contexto:** Tras un fallo de red el usuario puede corregir un dato antes de reintentar; reutilizar la clave devolvería una aplicación distinta a la digitada.
+- **Alternativas consideradas:**
+  - Devolver siempre la aplicación previa: oculta que los datos cambiaron.
+  - Responder 409 si el cuerpo difiere y que el cliente genere una clave nueva cuando el formulario cambia.
+- **Decisión:** La segunda. Encontrado al integrar cliente y servidor; cubierto con pruebas en ambas capas.
+- **Por qué:** La clave identifica un intento concreto; datos distintos son un intento distinto.
+- **Consecuencias y trade-offs:** Agrega el código 409 al contrato.
+- **Dónde se ve:** `RegistrarAplicacionHandler`, `client/src/application/useRegistrarAplicacion.ts`.
+
+### D-18 Fechas de entrada con zona horaria obligatoria y JSON snake_case
+- **Tema:** diseño
+- **Contexto:** Una fecha sin zona (`2026-11-19T05:00:00`) se interpretaría en la zona del servidor, que en la v1 era UTC.
+- **Alternativas consideradas:**
+  - Asumir hora de Colombia si no viene zona: cómodo. Contra: ambigüedad silenciosa.
+  - Rechazar con 400 indicando el formato.
+- **Decisión:** Rechazar; la API responde fechas en hora de Colombia con offset explícito. Nombres JSON en snake_case como el contrato (`JsonNamingPolicy.SnakeCaseLower`).
+- **Por qué:** Las fechas son el corazón del cálculo; ninguna conversión implícita.
+- **Consecuencias y trade-offs:** El cliente debe enviar el offset (lo hace al convertir el campo de fecha).
+- **Dónde se ve:** `RegistrarAplicacionCommand.TryParseFecha`, `Program.cs`.
+
+### D-19 Lote de otra finca responde 404, no 403
+- **Tema:** seguridad
+- **Contexto:** Cada usuario solo opera su finca; la finca sale del token, nunca del cuerpo ni de la consulta.
+- **Alternativas consideradas:**
+  - 403 para lotes de otra finca: más explícito. Contra: revela que el lote existe.
+  - 404, igual que un lote inexistente (lo que dice el contrato).
+- **Decisión:** 404. Política global que exige el claim `finca` en todas las rutas.
+- **Por qué:** No filtrar información de otras fincas.
+- **Consecuencias y trade-offs:** Mensaje menos específico para el usuario.
+- **Dónde se ve:** `RegistrarAplicacionHandler`, `Program.cs` (política de respaldo).
+
+### D-20 Filtrado y paginación del listado en memoria por finca
+- **Tema:** rendimiento
+- **Contexto:** El estado depende de "ahora", así que no se puede guardar; filtrar por estado en SQL exigiría repetir la regla en la consulta.
+- **Alternativas consideradas:**
+  - Expresar la regla de estado en SQL con el parámetro "ahora": paginación en base de datos. Contra: la regla queda duplicada en dos lenguajes.
+  - Calcular los estados de todos los lotes de la finca (decenas) con la regla del dominio y filtrar/paginar en memoria.
+- **Decisión:** La segunda; la parte pesada (40.000 aplicaciones) sí se reduce en la base de datos (D-15).
+- **Por qué:** Una sola implementación de la regla crítica; 48 a 60 lotes por finca es un volumen pequeño.
+- **Consecuencias y trade-offs:** No escala a miles de lotes por finca (registrado en RIESGOS.md).
+- **Dónde se ve:** `ConsultarLotesHandler`.
+
+### D-21 Inmutabilidad de las aplicaciones en la capa de persistencia
+- **Tema:** datos
+- **Contexto:** Trazabilidad: una aplicación no se modifica ni se elimina.
+- **Alternativas consideradas:**
+  - Solo no exponer endpoints de edición: frágil ante código futuro.
+  - Entidad sin setters públicos y `SaveChangesAsync` que rechaza modificaciones o borrados de aplicaciones.
+  - Triggers o permisos de base de datos: la protección más fuerte. Contra: específicos del motor.
+- **Decisión:** La segunda en este corte; triggers/permisos recomendados para SQL Server.
+- **Por qué:** Protege contra errores de programación sin depender del motor.
+- **Consecuencias y trade-offs:** No protege contra acceso directo a la base de datos.
+- **Dónde se ve:** `Aplicacion.cs`, `AppDbContext.SaveChangesAsync`, prueba `Las_aplicaciones_no_se_modifican`.
+
+### D-22 Estrategia de pruebas y verificación no funcional
+- **Tema:** pruebas
+- **Contexto:** La sección 7 exige pruebas con un solo comando, una medición de rendimiento y una revisión automática de accesibilidad.
+- **Alternativas consideradas:**
+  - Pruebas E2E con navegador (Playwright): más realistas. Contra: instalación de navegadores y tiempo.
+  - Dominio puro + API por HTTP en memoria (WebApplicationFactory con SQLite real y reloj fijo) + cliente con Vitest/Testing Library + axe-core en jsdom.
+  - k6 o NBomber para rendimiento: más completos. Contra: herramienta externa.
+- **Decisión:** La segunda y medición de rendimiento como prueba xUnit (`npm test` en la raíz ejecuta todo).
+- **Por qué:** Ejecutable por el evaluador sin instalar nada adicional.
+- **Consecuencias y trade-offs:** Qué se probó y qué no: ver "Lo que dejé fuera". La medición excluye la red (servidor en memoria) y usa compilación Debug.
+- **Dónde se ve:** `server/tests`, `client/src/**/*.test.ts(x)`, `package.json`.
+
+### D-23 Uso de IA y trabajo en paralelo
+- **Tema:** proceso
+- **Contexto:** 120 minutos para tres partes; el uso de IA está permitido.
+- **Alternativas consideradas:**
+  - Construir todo en secuencia: más control. Contra: no alcanza el tiempo.
+  - Fijar primero las decisiones y el contrato, y construir cliente y servidor en paralelo con asistentes de IA, revisando e integrando cada entrega.
+- **Decisión:** La segunda; cada entrega se verificó con pruebas y con una prueba manual de la API real (curl), que encontró el caso del 409 (D-17).
+- **Por qué:** El contrato fijo del enunciado hace independientes las dos capas.
+- **Consecuencias y trade-offs:** La integración final se verificó con la API real pero no en un navegador.
+- **Dónde se ve:** Historia de commits.
+
 ## Lo que dejé fuera y por qué
 
+- **Qué probé:** reglas de dominio con los 6 lotes al 2026-11-19 05:30 y sus bordes (medianoche de carencia, fin de reingreso, dosis igual a la máxima, bloqueo permanente, días calendario de Colombia frente a UTC, incidente LE-09); API por HTTP (400 por campo, 401, 403, 404, 409, idempotencia, paginación, filtro, aislamiento por finca, `no-store`, inmutabilidad, regresión con 600 aplicaciones posteriores); rendimiento (GET p95 14 ms y POST p95 36 ms con 20 concurrentes, en proceso); cliente (validación, formulario, reintento con la misma clave, rotación de clave, vigencia de 10 minutos, caché sin datos personales, axe sin violaciones); prueba manual con la API real (curl).
+- **Qué no probé y por qué:** contraste de color automático (axe no lo evalúa en jsdom; requiere navegador real o Lighthouse); pantalla en un navegador real a 360 × 800 y con lector de pantalla; latencia de red real; carga sostenida; Edge y Firefox. Faltó tiempo para pruebas E2E.
+- **Liberación de lotes BLOQUEADO por el laboratorio:** el enunciado la deja fuera del corte.
+- **Integración real con Entra ID:** el enunciado pide simularla (D-10).
+- **Migraciones de EF:** localmente se usa `EnsureCreated`; para SQL Server se generarían migraciones versionadas.
+- **Cifrado de la cédula en reposo:** se guarda completa por trazabilidad; se registra como riesgo (RIESGOS.md).
+- **PWA con service worker:** descartada por el riesgo de guardar datos personales en caché (D-07).
+- **Endpoints, pantallas o entidades adicionales:** el enunciado los excluye (el catálogo es configuración).
+
 ## Si tuviera más tiempo
+
+- Pruebas E2E con Playwright en 360 × 800 (Chrome, Firefox y Edge) con axe en navegador real, incluido el contraste.
+- Medición de rendimiento con k6 sobre HTTP real y con SQL Server.
+- SQL Server con migraciones, triggers o permisos que impidan UPDATE/DELETE de aplicaciones, y cifrado de columna para la cédula.
+- Integración con Entra ID (MSAL en el cliente, app roles y claim de finca).
+- Generar los tipos y reglas del cliente a partir del contrato (OpenAPI) para evitar divergencias.
+- Flujo de liberación de lotes bloqueados por el laboratorio y registro de auditoría de consultas.
