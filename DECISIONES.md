@@ -1,5 +1,5 @@
 # Registro de decisiones — DS-FS-20261119-7lzn
-Inicio: 2026-12-12 14:03:56 · Fin de la Parte 1: 2026-12-12 15:00 · Fin: <hora>
+Inicio: 2026-12-12 14:03:56 · Fin de la Parte 1: 2026-12-12 15:00 · Fin: 2026-12-12 15:58:57
 
 ## Supuestos
 
@@ -222,10 +222,10 @@ Inicio: 2026-12-12 14:03:56 · Fin de la Parte 1: 2026-12-12 15:00 · Fin: <hora
 ### D-23 Uso de IA
 - **Tema:** proceso
 - **Contexto:** El uso de IA está permitido; cada decisión debe poder defenderse.
-- **Alternativas consideradas:** (a) Sin IA: no alcanza el tiempo. (b) IA como apoyo: yo defino contexto y decisiones, la IA propone e implementa, y yo reviso cada parte.
-- **Decisión:** (b).
+- **Alternativas consideradas:** (a) Sin IA: no alcanza el tiempo. (b) IA como apoyo: yo defino contexto y decisiones, la IA propone e implementa, y yo reviso.
+- **Decisión:** (b). Yo definí stack, arquitectura, fechas en UTC, idempotencia, respuestas genéricas, middleware e interceptor. La IA implementó y midió. En la revisión pedí: justificaciones breves frente a alternativas, comentarios en español, "esta funcionalidad" en vez de "corte", DTO por funcionalidad en `Dtos/` y reordenar los commits (cliente después del servidor). Recorrí con la IA el dominio, los handlers y la lectura por rangos.
 - **Por qué:** Permite cubrir las tres partes sin delegar las decisiones.
-- **Consecuencias y trade-offs:** Exige revisar todo el código antes de entregar.
+- **Consecuencias y trade-offs:** El código se escribió más rápido de lo que se revisó; la revisión continúa para la sustentación.
 - **Dónde se ve:** este registro e historia de commits.
 
 ## Qué probé y qué no
@@ -237,9 +237,11 @@ Inicio: 2026-12-12 14:03:56 · Fin de la Parte 1: 2026-12-12 15:00 · Fin: <hora
 
 **Medí (`npm run test:rendimiento`):** GET p95 = 14 ms con 40.000 aplicaciones; POST p95 = 36 ms con 20 concurrentes.
 
-**Probé a mano:** la API levantada con curl (registro, enmascarado, `no-store`, 403 del coordinador).
+**Probé a mano:**
+- La API levantada con curl (registro, enmascarado, `no-store`, 403 del coordinador).
+- La pantalla en el navegador contra la API, en modo móvil 360 × 800: formulario vacío con errores por campo y foco en el primero; registro de FUN-01 en LE-02 con cédula enmascarada y el lote en RESTRINGIDO; dosis mayor que la máxima con advertencia y el lote en BLOQUEADO; API detenida con el listado del caché sin verde y el aviso de datos desactualizados. Todo funcionó.
 
-**No probé:** contraste de color, lector de pantalla, Edge, Firefox y un Android real; la pantalla en navegador contra la API; rendimiento con SQL Server y red real.
+**No probé:** contraste de color, lector de pantalla, Edge, Firefox y un Android real; rendimiento con SQL Server y red real.
 
 ## Lo que dejé fuera y por qué
 
@@ -251,7 +253,8 @@ Inicio: 2026-12-12 14:03:56 · Fin de la Parte 1: 2026-12-12 15:00 · Fin: <hora
 
 ## Si tuviera más tiempo
 
-1. Playwright + axe en Chrome, Edge y Firefox a 360 × 800, incluido el contraste.
-2. SQL Server con migraciones, triggers de inmutabilidad y cifrado de la cédula.
-3. Entra ID real (D-10).
-4. Prueba de carga con k6 sobre la API levantada.
+1. Un diseño visual más trabajado de la pantalla.
+2. Playwright + axe en Chrome, Edge y Firefox a 360 × 800, incluido el contraste.
+3. SQL Server con migraciones, triggers de inmutabilidad y cifrado de la cédula.
+4. Entra ID real (D-10).
+5. Prueba de carga con k6 sobre la API levantada.

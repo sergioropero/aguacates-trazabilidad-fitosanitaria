@@ -40,9 +40,11 @@ Las pruebas de los 6 lotes de ejemplo fijan el reloj en 2026-11-19 05:30 (hora d
 
 1. Generar los tokens de la sesión simulada (solo ambiente Development, D-10) y guardarlos para el cliente:
 
-   ```bash
-   dotnet run --project server/src/Aguacates.Api -- generar-tokens > client/.env.development.local
+   ```powershell
+   dotnet run --project server/src/Aguacates.Api -- generar-tokens | Select-String '^VITE_' | ForEach-Object { $_.Line } | Out-File -Encoding ascii client/.env.development.local
    ```
+
+   En PowerShell, `>` guarda en UTF-16 y Vite no lo lee; este comando guarda solo las líneas `VITE_` en ASCII. Reiniciar `npm run web` después de generarlos.
 
    Genera `VITE_TOKEN_JEFE_APLICACION` y `VITE_TOKEN_COORDINADOR_COSECHA` (finca LE, vigencia 12 h).
 
