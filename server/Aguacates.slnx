@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Aguacates.Api/Aguacates.Api.csproj" />
+    <Project Path="src/Aguacates.Application/Aguacates.Application.csproj" />
+    <Project Path="src/Aguacates.Domain/Aguacates.Domain.csproj" />
+    <Project Path="src/Aguacates.Infrastructure/Aguacates.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Aguacates.Tests/Aguacates.Tests.csproj" />
+  </Folder>
+</Solution>
