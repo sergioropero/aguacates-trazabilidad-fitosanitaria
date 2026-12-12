@@ -100,6 +100,28 @@ describe('registration form', () => {
     expect(cedula).toHaveFocus();
   });
 
+  it('uses a new Idempotency-Key when the form is edited after a network failure', async () => {
+    const user = userEvent.setup();
+    registrarMock
+      .mockRejectedValueOnce(new HttpError('network', 'Sin conexión con el servidor.'))
+      .mockResolvedValueOnce(aplicacionRespuesta());
+    renderAs(TOKEN_JEFE);
+    await llenarFormulario(user);
+    await user.click(screen.getByRole('button', { name: 'Registrar aplicación' }));
+    await screen.findByRole('button', { name: 'Reintentar' });
+
+    const cantidad = screen.getByLabelText(/Cantidad/);
+    await user.clear(cantidad);
+    await user.type(cantidad, '0.90');
+    await user.click(screen.getByRole('button', { name: 'Registrar aplicación' }));
+    await screen.findByText(/Aplicación registrada/);
+
+    const [, key1] = registrarMock.mock.calls[0];
+    const [body2, key2] = registrarMock.mock.calls[1];
+    expect(body2).toMatchObject({ cantidad: 0.9 });
+    expect(key2).not.toBe(key1);
+  });
+
   it('keeps typed values after a network failure and retries with the same Idempotency-Key', async () => {
     const user = userEvent.setup();
     registrarMock

@@ -17,6 +17,9 @@ export type RegistroResultado =
  */
 export function useRegistrarAplicacion() {
   const keyRef = useRef<string>(nuevaIdempotencyKey());
+  // Body sent with the current key: the server answers 409 if a key is reused with other data,
+  // so an edited form after a transient failure is a new attempt with a new key.
+  const bodyRef = useRef<string | null>(null);
   const [status, setStatus] = useState<RegistroStatus>('idle');
   const [aplicacion, setAplicacion] = useState<Aplicacion | null>(null);
   const [error, setError] = useState<HttpError | null>(null);
@@ -24,6 +27,9 @@ export function useRegistrarAplicacion() {
   const enviar = useCallback(async (body: RegistrarAplicacionBody): Promise<RegistroResultado> => {
     setStatus('submitting');
     setError(null);
+    const serializado = JSON.stringify(body);
+    if (bodyRef.current !== null && bodyRef.current !== serializado) keyRef.current = nuevaIdempotencyKey();
+    bodyRef.current = serializado;
     try {
       const result = await registrarAplicacion(body, keyRef.current);
       keyRef.current = nuevaIdempotencyKey();
