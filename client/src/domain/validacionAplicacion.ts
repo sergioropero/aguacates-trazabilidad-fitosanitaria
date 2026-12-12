@@ -25,6 +25,8 @@ export interface AplicacionFormValues {
 export type ErroresAplicacion = Partial<Record<CampoAplicacion, string>>;
 
 export const MAX_HORAS_ATRAS = 72;
+/** Same tolerance as the server (RegistrarAplicacionValidator.ToleranciaReloj): phone clocks may run ahead. */
+export const TOLERANCIA_RELOJ_MS = 2 * 60_000;
 const CANTIDAD_RE = /^\d+([.,]\d{1,2})?$/;
 const CEDULA_RE = /^\d{6,10}$/;
 const FECHA_LOCAL_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
@@ -53,9 +55,9 @@ export function validarFechaFin(valorLocal: string, now: Date): string | undefin
   if (!FECHA_LOCAL_RE.test(valorLocal)) return 'La fecha y hora de fin no es válida.';
   const fin = new Date(localBogotaAIso(valorLocal));
   if (Number.isNaN(fin.getTime())) return 'La fecha y hora de fin no es válida.';
-  if (fin.getTime() > now.getTime()) return 'La fecha y hora de fin no puede ser futura.';
+  if (fin.getTime() > now.getTime() + TOLERANCIA_RELOJ_MS) return 'La fecha y hora de fin no puede ser futura.';
   if (now.getTime() - fin.getTime() > MAX_HORAS_ATRAS * 3600_000) {
-    return 'La aplicación debe registrarse máximo 72 horas después de terminada.';
+    return 'La fecha de fin no puede ser de hace más de 72 horas.';
   }
   return undefined;
 }

@@ -59,8 +59,11 @@ describe('validarFechaFin', () => {
     expect(validarFechaFin(ahoraBogotaLocal(NOW), NOW)).toBeUndefined();
     expect(ahoraBogotaLocal(NOW)).toBe('2026-11-19T05:30');
   });
-  it('rejects one minute in the future', () => {
-    expect(validarFechaFin('2026-11-19T05:31', NOW)).toMatch(/futura/);
+  it('accepts up to 2 minutes ahead (phone clock tolerance, same as server)', () => {
+    expect(validarFechaFin('2026-11-19T05:32', NOW)).toBeUndefined();
+  });
+  it('rejects beyond the 2-minute tolerance', () => {
+    expect(validarFechaFin('2026-11-19T05:33', NOW)).toMatch(/futura/);
   });
   it('accepts exactly 72 h before now', () => {
     expect(validarFechaFin('2026-11-16T05:30', NOW)).toBeUndefined();
