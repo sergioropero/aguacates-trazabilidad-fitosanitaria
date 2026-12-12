@@ -10,9 +10,9 @@ using Xunit.Abstractions;
 namespace Aguacates.Tests.Rendimiento;
 
 /// <summary>
-/// Non-functional check (statement section 6): GET /lotes p95 ≤ 250 ms per page with 60 plots and
-/// 40,000 applications; POST /aplicaciones p95 ≤ 300 ms with 20 concurrent requests.
-/// Measured through the real HTTP pipeline (in-memory server, SQLite file): network latency excluded.
+/// Verificación no funcional (sección 6 del enunciado): GET /lotes p95 ≤ 250 ms por página con 60 lotes y
+/// 40.000 aplicaciones; POST /aplicaciones p95 ≤ 300 ms con 20 solicitudes concurrentes.
+/// Se mide a través del pipeline HTTP real (servidor en memoria, archivo SQLite): sin latencia de red.
 /// </summary>
 [Trait("Category", "Performance")]
 public class RendimientoTests(ITestOutputHelper output)
@@ -22,7 +22,7 @@ public class RendimientoTests(ITestOutputHelper output)
     private static async Task<ApiFactory> FincaGrandeAsync()
     {
         var api = new ApiFactory();
-        await api.Coordinador().GetAsync("/api/v1/lotes"); // startup + initial data
+        await api.Coordinador().GetAsync("/api/v1/lotes"); // arranque + datos iniciales
         var productos = new[]
         {
             new Producto("FUN-01", "Fungicida cúprico CX-50", "kg", 3.0m, 0, 24),
@@ -36,7 +36,7 @@ public class RendimientoTests(ITestOutputHelper output)
             var inicio = ApiFactory.Consulta.AddDays(-600);
             for (var i = 0; i < 40_000; i++)
             {
-                var fin = inicio.AddMinutes(i * 21); // ~600 days of history, ~69 per day
+                var fin = inicio.AddMinutes(i * 21); // ~600 días de historial, ~69 por día
                 db.Aplicaciones.Add(Aplicacion.Registrar(lotes[i % 60], productos[i % 3], 1m, "1094556123", fin, fin, "perf"));
             }
             db.ChangeTracker.AutoDetectChangesEnabled = false;
@@ -56,7 +56,7 @@ public class RendimientoTests(ITestOutputHelper output)
     {
         using var api = await FincaGrandeAsync();
         var client = api.Coordinador(Finca);
-        for (var i = 0; i < 5; i++) await client.GetAsync("/api/v1/lotes?tamano=50"); // warm-up
+        for (var i = 0; i < 5; i++) await client.GetAsync("/api/v1/lotes?tamano=50"); // calentamiento
 
         var tiempos = new List<double>();
         for (var i = 0; i < 100; i++)
@@ -98,7 +98,7 @@ public class RendimientoTests(ITestOutputHelper output)
                 return sw.Elapsed.TotalMilliseconds;
             });
             var resultados = await Task.WhenAll(tareas);
-            if (ronda > 0) tiempos.AddRange(resultados); // first round is warm-up
+            if (ronda > 0) tiempos.AddRange(resultados); // la primera ronda es de calentamiento
         }
 
         var p95 = P95(tiempos);

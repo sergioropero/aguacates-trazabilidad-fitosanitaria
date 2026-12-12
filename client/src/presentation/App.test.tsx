@@ -146,7 +146,7 @@ describe('registration form', () => {
     expect(body1).toMatchObject({ lote: 'LE-04', producto: 'INS-01', cantidad: 1, cedula_aplicador: '93412877' });
     expect(body1.fecha_hora_fin).toMatch(/-05:00$/);
 
-    // After success: cédula cleared, only the masked one is shown, and the next submission uses a new key.
+    // Tras el éxito: la cédula se borra, solo se muestra la enmascarada y el siguiente envío usa una clave nueva.
     expect(screen.getByLabelText('Cédula del aplicador')).toHaveValue('');
     expect(screen.getByText(/XXXX2877/)).toBeInTheDocument();
     expect(screen.queryByText(/93412877/)).not.toBeInTheDocument();
@@ -162,7 +162,7 @@ describe('registration form', () => {
     const user = userEvent.setup();
     registrarMock.mockResolvedValueOnce(aplicacionRespuesta());
     renderAs(TOKEN_JEFE);
-    // LE-04 = 2.6 ha, INS-01 max 0.4 L/ha → 2 L = 0.77 L/ha
+    // LE-04 = 2,6 ha, INS-01 máx. 0,4 L/ha → 2 L = 0,77 L/ha
     await llenarFormulario(user, '2');
     expect(screen.getByText('La dosis supera la máxima; el lote quedará BLOQUEADO')).toBeInTheDocument();
     expect(screen.getByLabelText(/Cantidad/)).toHaveAccessibleDescription(/supera la máxima/);
@@ -170,7 +170,7 @@ describe('registration form', () => {
     await waitFor(() => expect(registrarMock).toHaveBeenCalledTimes(1));
     const resultado = await screen.findByText(/Así queda el lote LE-04/);
     expect(within(resultado.parentElement!).getByText('Bloqueado hasta liberación del laboratorio')).toBeInTheDocument();
-    // The list is refreshed after registering.
+    // El listado se actualiza después de registrar.
     await waitFor(() => expect(listarMock.mock.calls.length).toBeGreaterThan(2));
   });
 });
@@ -222,7 +222,7 @@ describe('privacy', () => {
   it('stores no cédula nor personal data after a successful POST and GET', async () => {
     const user = userEvent.setup();
     const page = lotesPage(1);
-    // A field outside the contract must not reach storage either.
+    // Un campo fuera del contrato tampoco debe llegar al almacenamiento.
     (page.items[0] as unknown as Record<string, unknown>).aplicador = { cedula: '93412877' };
     listarMock.mockResolvedValue(page);
     registrarMock.mockResolvedValueOnce(aplicacionRespuesta());
@@ -254,7 +254,7 @@ describe('accessibility', () => {
     const user = userEvent.setup();
     const { container } = renderAs(TOKEN_JEFE);
     await screen.findByText(/Calculado/);
-    // Include field errors and the dose warning in the audited state.
+    // Se incluyen errores de campo y la advertencia de dosis en el estado auditado.
     await user.click(screen.getByRole('button', { name: 'Registrar aplicación' }));
     await screen.findByText('Seleccione el lote.');
     const results = await axe.run(container, {

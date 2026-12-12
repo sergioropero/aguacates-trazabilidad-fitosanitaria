@@ -1,5 +1,5 @@
-// Client validation equivalent to the server rules (D-12). Single module, unit tested.
-// The server stays the authority; field keys match the contract body fields.
+// Validación del cliente equivalente a las reglas del servidor (D-12). Un solo módulo, con pruebas.
+// El servidor sigue siendo la autoridad; los nombres de campo coinciden con el cuerpo del contrato.
 import { buscarProducto } from './catalogo';
 import { localBogotaAIso } from './fechas';
 
@@ -18,14 +18,14 @@ export interface AplicacionFormValues {
   producto: string;
   cantidad: string;
   cedula_aplicador: string;
-  /** datetime-local value in Bogota wall clock (YYYY-MM-DDTHH:mm) */
+  /** valor datetime-local en hora de pared de Bogotá (YYYY-MM-DDTHH:mm) */
   fecha_hora_fin: string;
 }
 
 export type ErroresAplicacion = Partial<Record<CampoAplicacion, string>>;
 
 export const MAX_HORAS_ATRAS = 72;
-/** Same tolerance as the server (RegistrarAplicacionValidator.ToleranciaReloj): phone clocks may run ahead. */
+/** Misma tolerancia que el servidor (RegistrarAplicacionValidator.ToleranciaReloj): el reloj del celular puede ir adelantado. */
 export const TOLERANCIA_RELOJ_MS = 2 * 60_000;
 const CANTIDAD_RE = /^\d+([.,]\d{1,2})?$/;
 const CEDULA_RE = /^\d{6,10}$/;

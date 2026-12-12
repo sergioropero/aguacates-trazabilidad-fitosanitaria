@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Aguacates.Api;
 
-/// <summary>Request body of POST /aplicaciones (snake_case per contract).</summary>
+/// <summary>Cuerpo del POST /aplicaciones (snake_case según el contrato).</summary>
 public sealed record RegistrarAplicacionRequest(
     string? Lote, string? Producto, decimal? Cantidad, string? CedulaAplicador, string? FechaHoraFin);
 

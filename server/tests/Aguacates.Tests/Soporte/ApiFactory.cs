@@ -9,10 +9,10 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Aguacates.Tests.Soporte;
 
-/// <summary>Real API over HTTP (in-memory server) with its own SQLite file and a fixed clock.</summary>
+/// <summary>API real por HTTP (servidor en memoria) con su propio archivo SQLite y un reloj fijo.</summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
-    /// <summary>Query moment required by the statement: 2026-11-19 05:30 Colombia time.</summary>
+    /// <summary>Momento de consulta exigido por el enunciado: 2026-11-19 05:30 hora de Colombia.</summary>
     public static readonly DateTimeOffset Consulta = DateTimeOffset.Parse("2026-11-19T05:30:00-05:00");
 
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"aguacates-test-{Guid.NewGuid():N}.db");

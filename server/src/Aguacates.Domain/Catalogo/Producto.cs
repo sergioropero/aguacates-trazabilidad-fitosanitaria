@@ -1,6 +1,6 @@
 namespace Aguacates.Domain.Catalogo;
 
-/// <summary>Phytosanitary product from the agronomist's catalog (configuration, not an entity).</summary>
+/// <summary>Producto fitosanitario del catálogo del agrónomo (configuración, no entidad).</summary>
 public sealed record Producto(
     string Codigo,
     string Nombre,

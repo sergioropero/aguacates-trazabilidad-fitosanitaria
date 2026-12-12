@@ -1,11 +1,11 @@
 using Aguacates.Domain.Fechas;
 using Aguacates.Domain.Lotes;
 
-namespace Aguacates.Application.Lotes;
+namespace Aguacates.Application.Lotes.Dtos;
 
 public sealed record DeterminanteDto(string Producto, DateTimeOffset FechaHoraFin);
 
-/// <summary>Contract EstadoLote. Dates leave the API in Colombia time with explicit offset.</summary>
+/// <summary>EstadoLote del contrato. Las fechas salen de la API en hora de Colombia con offset explícito.</summary>
 public sealed record EstadoLoteDto(
     string Lote,
     decimal AreaHa,

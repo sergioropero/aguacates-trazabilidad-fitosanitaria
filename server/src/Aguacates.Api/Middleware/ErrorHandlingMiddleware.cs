@@ -7,8 +7,8 @@ using Microsoft.Extensions.Options;
 namespace Aguacates.Api.Middleware;
 
 /// <summary>
-/// Translates exceptions to the contract's error bodies (D-14). Unlike the CreacionItems middleware,
-/// it never returns exception messages of unexpected errors: they may carry SQL, paths or personal data.
+/// Traduce las excepciones al formato de error del contrato (D-14). Nunca devuelve el mensaje
+/// de errores inesperados: puede contener SQL, rutas o datos personales.
 /// </summary>
 public sealed class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandlingMiddleware> logger, IOptions<JsonOptions> json)
 {

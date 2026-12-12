@@ -1,6 +1,6 @@
 namespace Aguacates.Application.Common;
 
-/// <summary>Generic paged list, shaped exactly as the contract's GET response (D-13).</summary>
+/// <summary>Listado paginado genérico, con la forma exacta de la respuesta GET del contrato (D-13).</summary>
 public sealed record PagedResult<T>(
     IReadOnlyList<T> Items,
     int Pagina,
@@ -8,22 +8,22 @@ public sealed record PagedResult<T>(
     int Total,
     DateTimeOffset CalculadoEn);
 
-/// <summary>Contract 400 body: { "errores": [ { "campo", "mensaje" } ] }.</summary>
+/// <summary>Cuerpo 400 del contrato: { "errores": [ { "campo", "mensaje" } ] }.</summary>
 public sealed record ErrorResponse(IReadOnlyList<CampoError> Errores);
 
 public sealed record CampoError(string Campo, string Mensaje);
 
-/// <summary>Business validation failure mapped to 400 by the error middleware.</summary>
+/// <summary>Falla de validación; el middleware de errores la traduce a 400.</summary>
 public sealed class ValidacionException(IReadOnlyList<CampoError> errores) : Exception("Validation failed.")
 {
     public IReadOnlyList<CampoError> Errores { get; } = errores;
 }
 
-/// <summary>Resource not found in the user's farm, mapped to 404.</summary>
+/// <summary>Recurso inexistente en la finca del usuario; se traduce a 404.</summary>
 public sealed class NoEncontradoException(string campo, string mensaje) : Exception(mensaje)
 {
     public string Campo { get; } = campo;
 }
 
-/// <summary>Idempotency key reused with a different body, mapped to 409.</summary>
+/// <summary>Clave de idempotencia reutilizada con otro cuerpo; se traduce a 409.</summary>
 public sealed class ConflictoIdempotenciaException(string mensaje) : Exception(mensaje);

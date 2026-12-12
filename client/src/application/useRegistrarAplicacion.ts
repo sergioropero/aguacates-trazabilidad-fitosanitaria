@@ -11,14 +11,14 @@ export type RegistroResultado =
   | { ok: false; error: HttpError };
 
 /**
- * Submits an application (D-08). The Idempotency-Key is kept while the failure is transient
- * (network, timeout, 5xx) so a retry cannot create a duplicate; a new key is generated after a
- * success or a definitive rejection (400/403/404). Form values stay in memory only (D-09).
+ * Envía una aplicación (D-08). La Idempotency-Key se conserva mientras la falla sea transitoria
+ * (red, timeout, 5xx) para que un reintento no cree un duplicado; se genera una clave nueva tras
+ * un éxito o un rechazo definitivo (400/403/404). Los datos del formulario solo viven en memoria (D-09).
  */
 export function useRegistrarAplicacion() {
   const keyRef = useRef<string>(nuevaIdempotencyKey());
-  // Body sent with the current key: the server answers 409 if a key is reused with other data,
-  // so an edited form after a transient failure is a new attempt with a new key.
+  // Cuerpo enviado con la clave actual: el servidor responde 409 si una clave se reutiliza con otros datos,
+  // así que un formulario editado después de una falla transitoria es un intento nuevo con clave nueva.
   const bodyRef = useRef<string | null>(null);
   const [status, setStatus] = useState<RegistroStatus>('idle');
   const [aplicacion, setAplicacion] = useState<Aplicacion | null>(null);

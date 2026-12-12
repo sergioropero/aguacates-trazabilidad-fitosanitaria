@@ -4,9 +4,9 @@ using Aguacates.Domain.Lotes;
 namespace Aguacates.Domain.Aplicaciones;
 
 /// <summary>
-/// Phytosanitary application: one product sprayed over a whole plot. Immutable once registered
-/// (traceability): it keeps a snapshot of the product rules in force when it was applied, and the
-/// dates it imposes on the plot are computed once, here.
+/// Aplicación fitosanitaria: un producto asperjado sobre todo un lote. Inmutable una vez registrada
+/// (trazabilidad): guarda una copia de las reglas del producto vigentes al aplicarla, y las
+/// fechas que impone al lote se calculan una sola vez, aquí.
 /// </summary>
 public class Aplicacion
 {

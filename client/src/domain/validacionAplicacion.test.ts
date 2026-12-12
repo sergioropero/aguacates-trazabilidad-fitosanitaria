@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ahoraBogotaLocal } from './fechas';
 import { validarAplicacion, validarCantidad, validarCedula, validarFechaFin, type AplicacionFormValues } from './validacionAplicacion';
 
-// 2026-11-19 05:30 Bogota
+// 2026-11-19 05:30 Bogotá
 const NOW = new Date('2026-11-19T05:30:00-05:00');
 
 const validos: AplicacionFormValues = {

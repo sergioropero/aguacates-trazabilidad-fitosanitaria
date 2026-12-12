@@ -8,5 +8,5 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-// jsdom has no canvas; axe-core probes it for icon ligatures. Returning null avoids noisy logs.
+// jsdom no tiene canvas; axe-core lo consulta para ligaduras de íconos. Devolver null evita ruido en los logs.
 HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;

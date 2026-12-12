@@ -24,7 +24,7 @@ export class HttpError extends Error {
     this.name = 'HttpError';
   }
 
-  /** Failures where the request may not have reached the server: retry with the same key. */
+  /** Fallas en las que la petición pudo no llegar al servidor: se reintenta con la misma clave. */
   get isTransient(): boolean {
     return this.kind === 'network' || this.kind === 'timeout' || this.kind === 'server';
   }

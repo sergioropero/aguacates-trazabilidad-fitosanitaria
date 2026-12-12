@@ -3,7 +3,7 @@ using MediatR;
 
 namespace Aguacates.Application.Common;
 
-/// <summary>Runs FluentValidation validators before every command/query handler.</summary>
+/// <summary>Ejecuta los validadores de FluentValidation antes de cada handler de comando o consulta.</summary>
 public sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidator<TRequest>> validators)
     : IPipelineBehavior<TRequest, TResponse> where TRequest : notnull
 {

@@ -2,7 +2,7 @@ export function nuevaIdempotencyKey(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
-  // Fallback for non-secure contexts (http on LAN) where randomUUID is unavailable.
+  // Respaldo para contextos no seguros (http en red local), donde randomUUID no existe.
   const b = crypto.getRandomValues(new Uint8Array(16));
   b[6] = (b[6] & 0x0f) | 0x40;
   b[8] = (b[8] & 0x3f) | 0x80;

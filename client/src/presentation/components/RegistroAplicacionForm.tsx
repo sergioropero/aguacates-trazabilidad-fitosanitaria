@@ -66,7 +66,7 @@ export function RegistroAplicacionForm({ refreshKey, onRegistrado }: Props) {
       fecha_hora_fin: localBogotaAIso(values.fecha_hora_fin),
     });
     if (resultado.ok) {
-      // Clears the typed cédula from memory: only the masked one from the response is shown.
+      // Borra de memoria la cédula digitada: solo se muestra la enmascarada de la respuesta.
       reset(valoresIniciales());
       onRegistrado();
       resultadoRef.current?.focus();

@@ -3,7 +3,7 @@ using Aguacates.Domain.Catalogo;
 
 namespace Aguacates.Infrastructure.Catalogo;
 
-/// <summary>Product catalog kept by the agronomist, loaded from configuration (appsettings "Catalogo").</summary>
+/// <summary>Catálogo de productos que mantiene el agrónomo, cargado desde configuración (appsettings "Catalogo").</summary>
 public sealed class CatalogoProductos(IEnumerable<Producto> productos) : ICatalogoProductos
 {
     private readonly Dictionary<string, Producto> _porCodigo = productos.ToDictionary(p => p.Codigo, StringComparer.Ordinal);

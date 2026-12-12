@@ -1,4 +1,5 @@
 using Aguacates.Application.Common;
+using Aguacates.Application.Lotes.Dtos;
 using Aguacates.Domain.Fechas;
 using Aguacates.Domain.Lotes;
 using FluentValidation;
@@ -6,7 +7,7 @@ using MediatR;
 
 namespace Aguacates.Application.Lotes;
 
-/// <summary>Read side (CQRS): harvest status of the plots of the user's farm, paged and filterable.</summary>
+/// <summary>Lado de lectura (CQRS): estado de cosecha de los lotes de la finca del usuario, paginado y filtrable.</summary>
 public sealed record ConsultarLotesQuery(string? Estado, int Pagina = 1, int Tamano = ConsultarLotesQuery.TamanoMaximo)
     : IRequest<PagedResult<EstadoLoteDto>>
 {
@@ -38,8 +39,8 @@ public sealed class ConsultarLotesHandler(
     {
         var ahora = reloj.GetUtcNow();
 
-        // A farm has tens of plots: the status depends on "now", so it is computed for all of them and
-        // filtered/paged in memory. The heavy part (40k applications) is reduced in the database.
+        // Una finca tiene decenas de lotes: el estado depende de "ahora", así que se calcula para todos y
+        // se filtra y pagina en memoria. La parte pesada (40.000 aplicaciones) se reduce en la base de datos.
         var lotesFinca = await lotes.ListarPorFincaAsync(usuario.Finca, ct);
         var vigentes = await aplicaciones.ObtenerVigentesAsync(usuario.Finca, null, ct);
 

@@ -14,7 +14,7 @@ export interface UseLotesParams {
 
 export interface UseLotesState {
   data: PagedResult<EstadoLote> | null;
-  /** Filter of the cached page when data comes from the offline cache. */
+  /** Filtro de la página guardada cuando los datos vienen del caché sin conexión. */
   cachedEstado: EstadoCosecha | null;
   fromCache: boolean;
   loading: boolean;

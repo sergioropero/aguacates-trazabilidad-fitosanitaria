@@ -34,18 +34,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(a => a.DosisMaximaPorHa).HasPrecision(9, 3);
             e.HasOne<Lote>().WithMany().HasForeignKey(a => new { a.FincaCodigo, a.LoteCodigo }).OnDelete(DeleteBehavior.Restrict);
 
-            // Status read path (D-04): max harvest / re-entry date per plot without scanning other farms.
+            // Lectura del estado (D-04): fecha máxima de cosecha y de reingreso por lote sin recorrer otras fincas.
             e.HasIndex(a => new { a.FincaCodigo, a.LoteCodigo, a.CosechaDesdeUtc });
             e.HasIndex(a => new { a.FincaCodigo, a.LoteCodigo, a.ReingresoDesdeUtc });
             e.HasIndex(a => new { a.FincaCodigo, a.CosechaDesdeUtc });
             e.HasIndex(a => new { a.FincaCodigo, a.ReingresoDesdeUtc });
             e.HasIndex(a => new { a.FincaCodigo, a.DosisExcedida });
-            // Idempotent retries (D-08).
+            // Reintentos idempotentes (D-08).
             e.HasIndex(a => new { a.FincaCodigo, a.IdempotencyKey }).IsUnique().HasFilter("IdempotencyKey IS NOT NULL");
         });
     }
 
-    // Traceability: an application is never modified nor deleted.
+    // Trazabilidad: una aplicación nunca se modifica ni se elimina.
     public override Task<int> SaveChangesAsync(CancellationToken ct = default)
     {
         if (ChangeTracker.Entries<Aplicacion>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))

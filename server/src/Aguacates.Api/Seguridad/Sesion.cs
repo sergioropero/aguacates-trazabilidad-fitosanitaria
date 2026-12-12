@@ -28,7 +28,7 @@ public sealed class AuthOptions
     public SymmetricSecurityKey Key() => new(Encoding.UTF8.GetBytes(SigningKey));
 }
 
-/// <summary>User of the current request, taken only from the validated token (never from the body or query).</summary>
+/// <summary>Usuario de la petición actual, tomado solo del token validado (nunca del cuerpo ni de la consulta).</summary>
 public sealed class UsuarioActual(IHttpContextAccessor accessor) : IUsuarioActual
 {
     private ClaimsPrincipal User => accessor.HttpContext?.User ?? throw new InvalidOperationException("No HTTP context.");
@@ -38,8 +38,8 @@ public sealed class UsuarioActual(IHttpContextAccessor accessor) : IUsuarioActua
 }
 
 /// <summary>
-/// Simulated session (D-10): development-only JWTs signed with a local key. In TEST/PRD the issuer is
-/// Microsoft Entra ID (app roles + farm claim) and this class is not used.
+/// Sesión simulada (D-10): JWT solo para desarrollo, firmados con una llave local. En TEST/PRD el emisor
+/// es el proveedor de identidad corporativo (app roles + claim de finca) y esta clase no se usa.
 /// </summary>
 public static class TokensDesarrollo
 {

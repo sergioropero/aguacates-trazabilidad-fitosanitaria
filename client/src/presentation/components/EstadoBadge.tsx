@@ -2,7 +2,7 @@ import type { EstadoCosecha } from '../../domain/types';
 
 interface Props {
   estado: EstadoCosecha;
-  /** Stale or cached data: never render a confirmed (green) HABILITADO (D-06). */
+  /** Datos vencidos o del caché: nunca se muestra un HABILITADO confirmado (verde) (D-06). */
   desactualizado: boolean;
 }
 

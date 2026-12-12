@@ -1,4 +1,4 @@
-// Types mirroring the API contract (section 4.2). Contract names stay in Spanish.
+// Tipos que reflejan el contrato de la API (sección 4.2), con sus mismos nombres.
 
 export type EstadoCosecha = 'HABILITADO' | 'EN_CARENCIA' | 'RESTRINGIDO' | 'BLOQUEADO';
 

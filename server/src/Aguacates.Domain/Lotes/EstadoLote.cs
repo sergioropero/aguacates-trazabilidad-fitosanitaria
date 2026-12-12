@@ -8,7 +8,7 @@ public enum EstadoCosecha
     BLOQUEADO,
 }
 
-/// <summary>Minimal projection of an application needed to compute a plot status.</summary>
+/// <summary>Proyección mínima de una aplicación, suficiente para calcular el estado del lote.</summary>
 public sealed record AplicacionVigente(
     string ProductoCodigo,
     DateTime FechaHoraFinUtc,

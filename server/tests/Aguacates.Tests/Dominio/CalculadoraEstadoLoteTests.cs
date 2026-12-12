@@ -4,7 +4,7 @@ using Aguacates.Domain.Lotes;
 
 namespace Aguacates.Tests.Dominio;
 
-/// <summary>Pure rules: the 6 sample plots queried on 2026-11-19 05:30 (Colombia) and their edges.</summary>
+/// <summary>Reglas puras: los 6 lotes de ejemplo consultados el 2026-11-19 05:30 (Colombia) y sus bordes.</summary>
 public class CalculadoraEstadoLoteTests
 {
     private static readonly Dictionary<string, Producto> Catalogo = new()
@@ -125,7 +125,7 @@ public class CalculadoraEstadoLoteTests
     [Fact]
     public void Dosis_igual_a_la_maxima_no_bloquea()
     {
-        // 1.04 L / 2.60 ha = 0.40 L/ha = maximum of INS-01.
+        // 1,04 L / 2,60 ha = 0,40 L/ha = máxima de INS-01.
         var e = CalculadoraEstadoLote.Calcular(Lotes["LE-04"],
             [Vigente("LE-04", "INS-01", 1.04m, "2026-11-18T11:00:00-05:00")], Utc(Consulta));
         Assert.Equal(EstadoCosecha.HABILITADO, e.Estado);
@@ -138,9 +138,9 @@ public class CalculadoraEstadoLoteTests
     }
 
     [Theory]
-    // 10:00 Colombia = 15:00Z: counting days in UTC would allow harvest from 9-Nov 19:00 (5 hours early).
+    // 10:00 Colombia = 15:00Z: contar días en UTC permitiría cosechar desde el 9-nov 19:00 (5 horas antes).
     [InlineData("2026-11-03T10:00:00-05:00")]
-    // 21:00 Colombia = 02:00Z of the next day: counting in UTC would delay it to 10-Nov 19:00.
+    // 21:00 Colombia = 02:00Z del día siguiente: contar en UTC lo retrasaría al 10-nov 19:00.
     [InlineData("2026-11-03T21:00:00-05:00")]
     public void Carencia_en_dias_calendario_de_Colombia_no_de_UTC(string fin)
     {
@@ -152,7 +152,7 @@ public class CalculadoraEstadoLoteTests
     [Fact]
     public void Incidente_LE09_acaricida_de_hace_14_dias_sigue_en_carencia()
     {
-        // AB-18 finished 2026-10-30 15:15 Colombia (20:15Z): harvest allowed from 2026-11-20 00:00.
+        // AB-18 terminó el 2026-10-30 15:15 Colombia (20:15Z): cosecha permitida desde el 2026-11-20 00:00.
         var lote = new Lote("LE-09", "LE", 4.10m);
         var a = Aplicacion.Registrar(lote, Catalogo["INS-02"], 2.0m, "93412877",
             DateTimeOffset.Parse("2026-10-30T20:15:00Z"), DateTimeOffset.Parse("2026-10-30T20:32:10Z"), "test");

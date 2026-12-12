@@ -1,4 +1,4 @@
-// In-memory session only (D-09): never persisted to localStorage/sessionStorage/IndexedDB.
+// Sesión solo en memoria (D-09): nunca se guarda en localStorage, sessionStorage ni IndexedDB.
 import type { Rol, Sesion } from '../../domain/types';
 
 type Listener = () => void;
@@ -16,7 +16,7 @@ function base64UrlDecode(segment: string): string {
   return new TextDecoder().decode(bytes);
 }
 
-/** Decodes role and farm from the JWT payload (display only; the server validates the signature). */
+/** Lee el rol y la finca del JWT (solo para la interfaz; el servidor valida la firma). */
 export function decodificarToken(token: string): Sesion {
   try {
     const payload = JSON.parse(base64UrlDecode(token.split('.')[1] ?? '')) as Record<string, unknown>;

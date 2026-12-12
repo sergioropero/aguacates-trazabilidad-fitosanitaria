@@ -6,7 +6,7 @@ export interface LoteOpcion {
   area_ha: number;
 }
 
-/** All lots of the session's farm (lote + area) for the form select and the dose warning. */
+/** Todos los lotes de la finca de la sesión (lote + área) para la lista del formulario y la advertencia de dosis. */
 export function useLotesOpciones(refreshKey = 0): LoteOpcion[] {
   const [opciones, setOpciones] = useState<LoteOpcion[]>([]);
 
@@ -16,7 +16,7 @@ export function useLotesOpciones(refreshKey = 0): LoteOpcion[] {
       const result: LoteOpcion[] = [];
       let pagina = 1;
       try {
-        // 48 lots → a single page of 50; loop protects against bigger farms.
+        // 48 lotes → una sola página de 50; el ciclo cubre fincas más grandes.
         for (;;) {
           const page = await listarLotes({ pagina, tamano: MAX_TAMANO });
           result.push(...page.items.map((i) => ({ lote: i.lote, area_ha: i.area_ha })));
@@ -24,7 +24,7 @@ export function useLotesOpciones(refreshKey = 0): LoteOpcion[] {
           pagina += 1;
         }
       } catch {
-        // Keep whatever was loaded; the list section shows connectivity errors.
+        // Se conserva lo cargado; la sección del listado muestra los errores de conexión.
       }
       if (!cancelled && result.length > 0) setOpciones(result);
     })();

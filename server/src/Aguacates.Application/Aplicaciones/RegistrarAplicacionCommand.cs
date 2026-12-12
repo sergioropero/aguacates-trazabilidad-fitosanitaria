@@ -1,7 +1,8 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Aguacates.Application.Common;
-using Aguacates.Application.Lotes;
+using Aguacates.Application.Aplicaciones.Dtos;
+using Aguacates.Application.Lotes.Dtos;
 using Aguacates.Domain.Aplicaciones;
 using Aguacates.Domain.Fechas;
 using Aguacates.Domain.Lotes;
@@ -10,7 +11,7 @@ using MediatR;
 
 namespace Aguacates.Application.Aplicaciones;
 
-/// <summary>Write side (CQRS): registers an application. Fields are nullable to report every missing one.</summary>
+/// <summary>Lado de escritura (CQRS): registra una aplicación. Los campos son anulables para reportar todos los faltantes.</summary>
 public sealed record RegistrarAplicacionCommand(
     string? Lote,
     string? Producto,
@@ -19,7 +20,7 @@ public sealed record RegistrarAplicacionCommand(
     string? FechaHoraFin,
     string? IdempotencyKey = null) : IRequest<AplicacionDto>
 {
-    /// <summary>ISO 8601 with mandatory offset: a date without zone would be read in the server's zone.</summary>
+    /// <summary>ISO 8601 con offset obligatorio: una fecha sin zona se interpretaría en la zona del servidor.</summary>
     public static bool TryParseFecha(string? valor, out DateTimeOffset fecha)
     {
         fecha = default;
@@ -33,7 +34,7 @@ public sealed class RegistrarAplicacionValidator : AbstractValidator<RegistrarAp
 {
     public static readonly TimeSpan AntiguedadMaxima = TimeSpan.FromHours(72);
 
-    /// <summary>Tolerance for phone clocks slightly ahead of the server.</summary>
+    /// <summary>Tolerancia para relojes de celular levemente adelantados respecto al servidor.</summary>
     public static readonly TimeSpan ToleranciaReloj = TimeSpan.FromMinutes(2);
 
     public RegistrarAplicacionValidator(ICatalogoProductos catalogo, TimeProvider reloj)
@@ -74,25 +75,6 @@ public sealed class RegistrarAplicacionValidator : AbstractValidator<RegistrarAp
     }
 }
 
-public sealed record ProductoDto(string Codigo, string Nombre, string Unidad);
-
-public sealed record AplicadorDto(string CedulaEnmascarada);
-
-public sealed record AplicacionDto(
-    string Id,
-    string Lote,
-    ProductoDto Producto,
-    decimal Cantidad,
-    decimal DosisPorHa,
-    AplicadorDto Aplicador,
-    DateTimeOffset FechaHoraFin,
-    DateTimeOffset FechaHoraRegistro,
-    EstadoLoteDto EstadoLote)
-{
-    /// <summary>Law 1581: the national ID never leaves the API unmasked.</summary>
-    public static string Enmascarar(string cedula) => "XXXX" + cedula[^4..];
-}
-
 public sealed class RegistrarAplicacionHandler(
     IUsuarioActual usuario,
     ICatalogoProductos catalogo,
@@ -102,7 +84,7 @@ public sealed class RegistrarAplicacionHandler(
 {
     public async Task<AplicacionDto> Handle(RegistrarAplicacionCommand cmd, CancellationToken ct)
     {
-        // The plot must belong to the session's farm; another farm's plot is indistinguishable from a missing one.
+        // El lote debe ser de la finca de la sesión; un lote de otra finca se trata igual que uno inexistente.
         var lote = await lotes.ObtenerAsync(usuario.Finca, cmd.Lote!, ct)
             ?? throw new NoEncontradoException("lote", $"El lote {cmd.Lote} no existe en la finca {usuario.Finca}.");
 
@@ -115,7 +97,7 @@ public sealed class RegistrarAplicacionHandler(
 
         if (!await aplicaciones.AgregarAsync(aplicacion, ct))
         {
-            // Concurrent retry with the same key won the race: answer with the stored one.
+            // Un reintento concurrente con la misma clave ganó la carrera: se responde con la ya guardada.
             var ganadora = await aplicaciones.ObtenerPorIdempotencyKeyAsync(usuario.Finca, cmd.IdempotencyKey!, ct);
             return await ResponderRepeticionAsync(ganadora!, cmd, lote, ct);
         }
@@ -136,7 +118,7 @@ public sealed class RegistrarAplicacionHandler(
 
     private async Task<AplicacionDto> ResponderAsync(Aplicacion a, Lote lote, CancellationToken ct)
     {
-        // Status is computed after the insert, so the new application is reflected immediately.
+        // El estado se calcula después de insertar, así la nueva aplicación se refleja de inmediato.
         var vigentes = await aplicaciones.ObtenerVigentesAsync(usuario.Finca, [lote.Codigo], ct);
         var estado = CalculadoraEstadoLote.Calcular(lote, vigentes[lote.Codigo].ToList(), reloj.GetUtcNow().UtcDateTime);
 

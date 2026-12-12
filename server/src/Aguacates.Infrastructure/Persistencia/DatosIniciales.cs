@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Aguacates.Infrastructure.Persistencia;
 
-/// <summary>Initial data of section 4.1 (synthetic). The 72 h rule does not apply to historical load (S-03).</summary>
+/// <summary>Datos iniciales de la sección 4.1 (sintéticos). La regla de 72 h no aplica a la carga histórica (S-03).</summary>
 public static class DatosIniciales
 {
     public const string Finca = "LE";
@@ -26,7 +26,7 @@ public static class DatosIniciales
         ("LE-05", "FER-01", 18.00m, "1094556123", "2026-11-19T04:50:00-05:00"),
     ];
 
-    /// <summary>48 plots and 196 ha: the 6 sample plots (23.80 ha) plus 42 synthetic plots of 4.10 ha (S-01).</summary>
+    /// <summary>48 lotes y 196 ha: los 6 de ejemplo (23,80 ha) más 42 sintéticos de 4,10 ha (S-01).</summary>
     public static IEnumerable<Lote> Lotes() =>
         LotesEjemplo.Select(l => new Lote(l.Codigo, Finca, l.Area))
             .Concat(Enumerable.Range(7, 42).Select(i => new Lote($"LE-{i:00}", Finca, 4.10m)));
@@ -34,7 +34,7 @@ public static class DatosIniciales
     public static async Task CargarAsync(AppDbContext db, ICatalogoProductos catalogo, CancellationToken ct = default)
     {
         await db.Database.EnsureCreatedAsync(ct);
-        // WAL: readers do not block the writer (20 concurrent registrations while coordinators query).
+        // WAL: los lectores no bloquean al escritor (20 registros concurrentes mientras los coordinadores consultan).
         await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct);
         if (await db.Lotes.AnyAsync(ct)) return;
 

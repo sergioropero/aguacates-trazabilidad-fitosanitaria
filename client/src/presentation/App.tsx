@@ -17,7 +17,7 @@ export function App() {
       <main className="mt-3">
         <SesionBar sesion={sesion} />
         {sesion && (
-          // key: remount on session change so nothing typed by the previous user survives.
+          // key: se vuelve a montar al cambiar de sesión para que no sobreviva nada digitado por el usuario anterior.
           <div key={sesion.token}>
             {sesion.rol === 'JEFE_APLICACION' && (
               <RegistroAplicacionForm refreshKey={refreshKey} onRegistrado={onRegistrado} />

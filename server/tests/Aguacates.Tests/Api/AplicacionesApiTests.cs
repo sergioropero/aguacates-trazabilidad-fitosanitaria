@@ -35,7 +35,7 @@ public class AplicacionesApiTests : IDisposable
         Assert.Equal(1.0m, body.GetProperty("dosis_por_ha").GetDecimal());
         Assert.Equal("Fungicida cúprico CX-50", body.GetProperty("producto").GetProperty("nombre").GetString());
         Assert.Equal("2026-11-19T05:30:00-05:00", body.GetProperty("fecha_hora_registro").GetString());
-        // FUN-01 has 24 h re-entry: LE-06 changes from HABILITADO to RESTRINGIDO immediately.
+        // FUN-01 tiene 24 h de reingreso: LE-06 pasa de HABILITADO a RESTRINGIDO de inmediato.
         Assert.Equal("RESTRINGIDO", body.GetProperty("estado_lote").GetProperty("estado").GetString());
         Assert.Equal("2026-11-20T05:00:00-05:00", body.GetProperty("estado_lote").GetProperty("reingreso_desde").GetString());
 
@@ -67,8 +67,8 @@ public class AplicacionesApiTests : IDisposable
     }
 
     [Theory]
-    [InlineData("123456", "2026-11-16T05:30:00-05:00")] // 6 digits, exactly 72 h
-    [InlineData("1234567890", "2026-11-19T05:30:00-05:00")] // 10 digits, exactly now
+    [InlineData("123456", "2026-11-16T05:30:00-05:00")] // 6 dígitos, exactamente 72 h
+    [InlineData("1234567890", "2026-11-19T05:30:00-05:00")] // 10 dígitos, exactamente ahora
     public async Task Bordes_validos_se_aceptan(string cedula, string fin)
     {
         var r = await _api.Jefe().PostAsJsonAsync("/api/v1/aplicaciones", Cuerpo(cedula: cedula, fin: fin));
@@ -99,7 +99,7 @@ public class AplicacionesApiTests : IDisposable
 
     [Theory]
     [InlineData("LE", "LE-99")]
-    [InlineData("LP", "LE-01")] // plot of another farm
+    [InlineData("LP", "LE-01")] // lote de otra finca
     public async Task Lote_que_no_es_de_la_finca_de_la_sesion_es_404(string finca, string lote)
     {
         var r = await _api.Jefe(finca).PostAsJsonAsync("/api/v1/aplicaciones", Cuerpo(lote: lote));

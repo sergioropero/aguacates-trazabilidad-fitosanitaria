@@ -94,7 +94,7 @@ public class LotesApiTests : IClassFixture<ApiFactory>
     }
 }
 
-/// <summary>Regression of the v1 incident: an old application must count no matter how many came after it.</summary>
+/// <summary>Regresión del incidente de la v1: una aplicación antigua cuenta sin importar cuántas vinieron después.</summary>
 public class IncidenteLE09Tests
 {
     [Fact]
@@ -102,7 +102,7 @@ public class IncidenteLE09Tests
     {
         using var api = ApiFactory.En(DateTimeOffset.Parse("2026-11-13T05:18:40-05:00"));
         var client = api.Coordinador();
-        await client.GetAsync("/api/v1/lotes"); // forces startup and initial data
+        await client.GetAsync("/api/v1/lotes"); // fuerza el arranque y la carga de datos iniciales
 
         await api.ConDbAsync(async db =>
         {
@@ -112,7 +112,7 @@ public class IncidenteLE09Tests
             var le10 = new Lote("LE-10", "LE", 4.10m);
             var fin = DateTimeOffset.Parse("2026-10-30T20:15:00Z");
             db.Aplicaciones.Add(Aplicacion.Registrar(le09, ab18, 2.0m, "93412877", fin, fin.AddMinutes(17), "test"));
-            // 600 newer applications on another plot (more than the v1 window of 500).
+            // 600 aplicaciones posteriores en otro lote (más que la ventana de 500 de la v1).
             for (var i = 0; i < 600; i++)
             {
                 var f = DateTimeOffset.Parse("2026-11-06T13:05:00-05:00").AddMinutes(i * 10);

@@ -1,4 +1,4 @@
-// Business time zone is America/Bogota (UTC-5, no DST, see S-02).
+// La zona horaria del negocio es America/Bogota (UTC-5, sin horario de verano, ver S-02).
 export const ZONA_NEGOCIO = 'America/Bogota';
 const OFFSET_BOGOTA = '-05:00';
 const OFFSET_MS = -5 * 60 * 60 * 1000;
@@ -28,12 +28,12 @@ export function formatearHora(iso: string): string {
   return formatoHora.format(new Date(iso));
 }
 
-/** Value for <input type="datetime-local"> representing `now` in Bogota, minute precision. */
+/** Valor para <input type="datetime-local"> que representa "ahora" en Bogotá, con precisión de minutos. */
 export function ahoraBogotaLocal(now: Date = new Date()): string {
   return new Date(now.getTime() + OFFSET_MS).toISOString().slice(0, 16);
 }
 
-/** Converts a datetime-local value (Bogota wall clock) to ISO 8601 with offset. */
+/** Convierte un valor datetime-local (hora de pared de Bogotá) a ISO 8601 con offset. */
 export function localBogotaAIso(valorLocal: string): string {
   const base = valorLocal.length === 16 ? `${valorLocal}:00` : valorLocal;
   return `${base}${OFFSET_BOGOTA}`;

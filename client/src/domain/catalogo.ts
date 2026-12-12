@@ -1,5 +1,5 @@
-// Product catalog kept by the agronomist (client-side config, used for the
-// product select and the non-blocking max-dose warning). The server is the authority.
+// Catálogo de productos que mantiene el agrónomo (configuración del cliente, usada para la
+// lista de productos y la advertencia no bloqueante de dosis máxima). El servidor es la autoridad.
 export interface Producto {
   codigo: string;
   nombre: string;
@@ -19,7 +19,7 @@ export function buscarProducto(codigo: string): Producto | undefined {
   return CATALOGO.find((p) => p.codigo === codigo);
 }
 
-/** True when cantidad / area exceeds the label max dose (strictly greater, S-04). */
+/** Verdadero si cantidad / área supera la dosis máxima de la etiqueta (estrictamente mayor, S-04). */
 export function excedeDosisMaxima(codigo: string, cantidad: number, areaHa: number): boolean {
   const producto = buscarProducto(codigo);
   if (!producto || !(areaHa > 0) || !(cantidad > 0)) return false;

@@ -1,6 +1,6 @@
 namespace Aguacates.Domain.Lotes;
 
-/// <summary>Farm plot with a fixed area. Applications and harvests are done per plot.</summary>
+/// <summary>Lote de la finca con área fija. Las aplicaciones y la cosecha se hacen por lote.</summary>
 public class Lote
 {
     public string Codigo { get; private set; } = default!;

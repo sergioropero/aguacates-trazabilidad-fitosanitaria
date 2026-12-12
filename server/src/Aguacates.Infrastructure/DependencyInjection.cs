@@ -9,7 +9,7 @@ namespace Aguacates.Infrastructure;
 
 public static class DependencyInjection
 {
-    /// <summary>SQLite locally (D-02). TEST/PRD: switch to UseSqlServer and its connection string.</summary>
+    /// <summary>SQLite en local (D-02). En TEST/PRD: cambiar a UseSqlServer y su cadena de conexión.</summary>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString, IEnumerable<Producto> catalogo)
     {
         services.AddDbContext<AppDbContext>(o => o.UseSqlite(connectionString));

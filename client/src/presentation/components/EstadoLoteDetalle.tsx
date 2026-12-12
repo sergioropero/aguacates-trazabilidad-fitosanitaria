@@ -11,7 +11,7 @@ function esFutura(iso: string | null, now: Date): iso is string {
   return iso !== null && new Date(iso).getTime() > now.getTime();
 }
 
-/** Dates and determining product of a lot. The estado itself always comes from the server. */
+/** Fechas y producto determinante de un lote. El estado siempre viene del servidor. */
 export function EstadoLoteDetalle({ lote, now }: Props) {
   const producto = lote.determinante ? buscarProducto(lote.determinante.producto) : undefined;
   return (

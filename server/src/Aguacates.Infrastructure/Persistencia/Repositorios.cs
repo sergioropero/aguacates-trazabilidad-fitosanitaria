@@ -30,8 +30,8 @@ public sealed class AplicacionRepository(AppDbContext db) : IAplicacionRepositor
 
     public async Task<bool> AgregarAsync(Aplicacion aplicacion, CancellationToken ct)
     {
-        // SQLite allows a single writer: queue writes in-process instead of relying on SQLITE_BUSY retries
-        // (long back-off). Not needed with SQL Server (row locks) in TEST/PRD.
+        // SQLite admite un solo escritor: se encolan las escrituras en el proceso en vez de depender de los
+        // reintentos por SQLITE_BUSY (esperas largas). No hace falta con SQL Server (bloqueo por fila) en TEST/PRD.
         await EscrituraSqlite.WaitAsync(ct);
         db.Aplicaciones.Add(aplicacion);
         try
@@ -53,8 +53,8 @@ public sealed class AplicacionRepository(AppDbContext db) : IAplicacionRepositor
     public async Task<ILookup<string, AplicacionVigente>> ObtenerVigentesAsync(
         string finca, IReadOnlyCollection<string>? lotes, CancellationToken ct)
     {
-        // Step 1: per-plot maxima over ALL applications (never a window of the latest N, root cause of
-        // the v1 incident). Each MAX is an index seek on (FincaCodigo, LoteCodigo, date).
+        // Paso 1: máximos por lote sobre TODAS las aplicaciones (nunca una ventana de las últimas N, causa raíz
+        // del incidente de la v1). Cada MAX es una búsqueda en el índice (FincaCodigo, LoteCodigo, fecha).
         var lotesFinca = db.Lotes.AsNoTracking().Where(l => l.FincaCodigo == finca);
         if (lotes is not null) lotesFinca = lotesFinca.Where(l => lotes.Contains(l.Codigo));
 
@@ -71,17 +71,17 @@ public sealed class AplicacionRepository(AppDbContext db) : IAplicacionRepositor
 
         if (maximos.Count == 0) return Array.Empty<string>().ToLookup(x => x, _ => default(AplicacionVigente)!);
 
-        // Step 2: only rows that can decide a status: from the smallest per-plot maximum on (a short,
-        // indexed date range), plus over-dose rows. Exact per-plot filtering happens in memory.
+        // Paso 2: solo las filas que pueden decidir un estado: desde el menor de los máximos por lote (un rango
+        // de fechas corto e indexado), más las de dosis excedida. El filtro exacto por lote se hace en memoria.
         var desdeCosecha = maximos.Values.Min(m => m.Cosecha!.Value);
         var desdeReingreso = maximos.Values.Min(m => m.Reingreso!.Value);
-        // Three range queries joined with UNION: a single OR made SQLite scan the whole farm index.
+        // Tres consultas por rango unidas con UNION: un único OR hacía que SQLite recorriera todo el índice de la finca.
         var excedida = true;
         var deFinca = db.Aplicaciones.AsNoTracking().Where(a => a.FincaCodigo == finca);
         if (lotes is not null) deFinca = deFinca.Where(a => lotes.Contains(a.LoteCodigo));
         var candidatas = deFinca.Where(a => a.CosechaDesdeUtc >= desdeCosecha)
             .Union(deFinca.Where(a => a.ReingresoDesdeUtc >= desdeReingreso))
-            // Explicit "= @true" comparison: a bare boolean column is not used as an index key by SQLite.
+            // Comparación explícita "= @true": SQLite no usa una columna booleana sola como clave de índice.
             .Union(deFinca.Where(a => a.DosisExcedida == excedida))
             .Select(Proyeccion);
 

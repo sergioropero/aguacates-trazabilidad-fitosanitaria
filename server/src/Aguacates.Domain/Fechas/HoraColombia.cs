@@ -1,8 +1,8 @@
 namespace Aguacates.Domain.Fechas;
 
 /// <summary>
-/// Business calendar of the farms. Dates are stored in UTC, but withholding periods are counted
-/// in calendar days of America/Bogota (D-05).
+/// Calendario de negocio de las fincas. Las fechas se guardan en UTC, pero la carencia se cuenta
+/// en días calendario de America/Bogota (D-05).
 /// </summary>
 public static class HoraColombia
 {
@@ -16,14 +16,14 @@ public static class HoraColombia
             catch (TimeZoneNotFoundException) { }
             catch (InvalidTimeZoneException) { }
         }
-        // Colombia has no daylight saving time: a fixed offset is an exact fallback.
+        // Colombia no tiene horario de verano: un offset fijo es un respaldo exacto.
         return TimeZoneInfo.CreateCustomTimeZone("COT", TimeSpan.FromHours(-5), "Colombia", "COT");
     }
 
     public static DateTimeOffset ALocal(DateTime utc) =>
         TimeZoneInfo.ConvertTime(new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)), Zona);
 
-    /// <summary>00:00 local time of the given calendar date, expressed in UTC.</summary>
+    /// <summary>00:00 hora local de la fecha calendario dada, expresada en UTC.</summary>
     public static DateTime MedianocheLocalEnUtc(DateOnly fecha)
     {
         var local = fecha.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);

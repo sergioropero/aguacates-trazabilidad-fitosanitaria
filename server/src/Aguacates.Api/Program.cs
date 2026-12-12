@@ -16,7 +16,7 @@ var builder = WebApplication.CreateBuilder(args);
 var auth = builder.Configuration.GetSection("Auth").Get<AuthOptions>()
     ?? throw new InvalidOperationException("Missing Auth configuration.");
 
-// `dotnet run -- generar-tokens`: prints simulated-session tokens for the client (Development only, D-10).
+// `dotnet run -- generar-tokens`: imprime los tokens de la sesión simulada para el cliente (solo Development, D-10).
 if (args.Contains("generar-tokens"))
 {
     if (!builder.Environment.IsDevelopment()) throw new InvalidOperationException("Dev tokens only in Development.");
@@ -44,7 +44,7 @@ builder.Services
         };
     });
 builder.Services.AddAuthorizationBuilder()
-    // Every request needs a farm in the token: users only see their own farm.
+    // Toda petición exige la finca en el token: cada usuario consulta solo su finca.
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().RequireClaim(Claims.Finca).Build())
     .AddPolicy(Endpoints.PoliticaRegistro, p => p.RequireRole(Roles.JefeAplicacion).RequireClaim(Claims.Finca));
 
@@ -60,7 +60,7 @@ var app = builder.Build();
 
 app.Use(async (context, next) =>
 {
-    // Law 1581: no API response may stay in browser or proxy caches (D-09).
+    // Ley 1581: ninguna respuesta de la API puede quedar en caché del navegador o de proxies (D-09).
     context.Response.Headers.CacheControl = "no-store";
     context.Response.Headers.Pragma = "no-cache";
     context.Response.Headers.XContentTypeOptions = "nosniff";

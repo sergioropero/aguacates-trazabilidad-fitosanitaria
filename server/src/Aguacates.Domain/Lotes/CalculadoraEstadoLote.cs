@@ -1,9 +1,9 @@
 namespace Aguacates.Domain.Lotes;
 
 /// <summary>
-/// Computes the harvest status of a plot from ALL its applications (no window: the v1 incident came
-/// from reading only the latest 500 applications of the farm). The status is always explicit; the
-/// client never infers it from a null date (D-06).
+/// Calcula el estado de cosecha de un lote con TODAS sus aplicaciones (sin ventana: el incidente de
+/// la v1 vino de leer solo las 500 más recientes de la finca). El estado siempre es explícito; el
+/// cliente nunca lo deduce de una fecha nula (D-06).
 /// </summary>
 public static class CalculadoraEstadoLote
 {
@@ -15,7 +15,7 @@ public static class CalculadoraEstadoLote
         var reingresoDesde = aplicaciones.Max(a => a.ReingresoDesdeUtc);
         var cosechaDesde = aplicaciones.Max(a => a.CosechaDesdeUtc);
 
-        // Blocked until the lab releases it (out of this slice), regardless of elapsed periods (S-08).
+        // Bloqueado hasta que el laboratorio lo libere (fuera de esta funcionalidad), aunque hayan vencido los períodos (S-08).
         var excedidas = aplicaciones.Where(a => a.DosisExcedida).ToList();
         if (excedidas.Count > 0)
         {
@@ -24,7 +24,7 @@ public static class CalculadoraEstadoLote
                 new Determinante(bloqueante.ProductoCodigo, bloqueante.FechaHoraFinUtc));
         }
 
-        // Determinant: the application that sets the harvest date; ties go to the latest end (S-07).
+        // Determinante: la aplicación que fija la fecha de cosecha; en empate, la de fin más reciente (S-07).
         var determinante = aplicaciones
             .OrderByDescending(a => a.CosechaDesdeUtc)
             .ThenByDescending(a => a.FechaHoraFinUtc)

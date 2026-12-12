@@ -1,5 +1,5 @@
-// Offline fallback (D-07): keeps ONLY the last successful lotes page.
-// Every item is rebuilt field by field so nothing outside EstadoLote (no personal data) is stored.
+// Respaldo sin conexión (D-07): guarda SOLO la última página de lotes obtenida con éxito.
+// Cada elemento se reconstruye campo por campo para no guardar nada fuera de EstadoLote (sin datos personales).
 import type { EstadoCosecha, EstadoLote, PagedResult } from '../../domain/types';
 
 const KEY = 'lotes:ultima-pagina';
@@ -37,7 +37,7 @@ export const lotesCache = {
     try {
       localStorage.setItem(KEY, JSON.stringify(entry));
     } catch {
-      // Storage full or unavailable: offline fallback simply won't be available.
+      // Almacenamiento lleno o no disponible: simplemente no habrá respaldo sin conexión.
     }
   },
   load(): LotesCacheEntry | null {
