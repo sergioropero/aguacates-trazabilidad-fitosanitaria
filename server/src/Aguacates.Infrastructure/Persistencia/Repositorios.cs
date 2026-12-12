@@ -17,11 +17,22 @@ public sealed class LoteRepository(AppDbContext db) : ILoteRepository
 
 public sealed class AplicacionRepository(AppDbContext db) : IAplicacionRepository
 {
+    private static readonly SemaphoreSlim EscrituraSqlite = new(1, 1);
+
+    private sealed record Fila(string LoteCodigo, string ProductoCodigo, DateTime FechaHoraFinUtc,
+        DateTime ReingresoDesdeUtc, DateTime CosechaDesdeUtc, bool DosisExcedida);
+
+    private static readonly System.Linq.Expressions.Expression<Func<Aplicacion, Fila>> Proyeccion =
+        a => new Fila(a.LoteCodigo, a.ProductoCodigo, a.FechaHoraFinUtc, a.ReingresoDesdeUtc, a.CosechaDesdeUtc, a.DosisExcedida);
+
     public Task<Aplicacion?> ObtenerPorIdempotencyKeyAsync(string finca, string key, CancellationToken ct) =>
         db.Aplicaciones.AsNoTracking().FirstOrDefaultAsync(a => a.FincaCodigo == finca && a.IdempotencyKey == key, ct);
 
     public async Task<bool> AgregarAsync(Aplicacion aplicacion, CancellationToken ct)
     {
+        // SQLite allows a single writer: queue writes in-process instead of relying on SQLITE_BUSY retries
+        // (long back-off). Not needed with SQL Server (row locks) in TEST/PRD.
+        await EscrituraSqlite.WaitAsync(ct);
         db.Aplicaciones.Add(aplicacion);
         try
         {
@@ -33,31 +44,51 @@ public sealed class AplicacionRepository(AppDbContext db) : IAplicacionRepositor
             db.Entry(aplicacion).State = EntityState.Detached;
             return false;
         }
+        finally
+        {
+            EscrituraSqlite.Release();
+        }
     }
 
     public async Task<ILookup<string, AplicacionVigente>> ObtenerVigentesAsync(
         string finca, IReadOnlyCollection<string>? lotes, CancellationToken ct)
     {
-        var finca_ = db.Aplicaciones.AsNoTracking().Where(a => a.FincaCodigo == finca);
-        if (lotes is not null) finca_ = finca_.Where(a => lotes.Contains(a.LoteCodigo));
+        // Step 1: per-plot maxima over ALL applications (never a window of the latest N, root cause of
+        // the v1 incident). Each MAX is an index seek on (FincaCodigo, LoteCodigo, date).
+        var lotesFinca = db.Lotes.AsNoTracking().Where(l => l.FincaCodigo == finca);
+        if (lotes is not null) lotesFinca = lotesFinca.Where(l => lotes.Contains(l.Codigo));
 
-        var maximos = finca_
-            .GroupBy(a => a.LoteCodigo)
-            .Select(g => new
+        var maximos = (await lotesFinca
+            .Select(l => new
             {
-                Lote = g.Key,
-                Cosecha = g.Max(a => a.CosechaDesdeUtc),
-                Reingreso = g.Max(a => a.ReingresoDesdeUtc),
-            });
+                Lote = l.Codigo,
+                Cosecha = db.Aplicaciones.Where(a => a.FincaCodigo == finca && a.LoteCodigo == l.Codigo).Max(a => (DateTime?)a.CosechaDesdeUtc),
+                Reingreso = db.Aplicaciones.Where(a => a.FincaCodigo == finca && a.LoteCodigo == l.Codigo).Max(a => (DateTime?)a.ReingresoDesdeUtc),
+            })
+            .ToListAsync(ct))
+            .Where(m => m.Cosecha is not null)
+            .ToDictionary(m => m.Lote);
 
-        // Only the rows that can decide the status travel to memory: ALL applications are evaluated
-        // by the database, never a window of the latest N (root cause of the v1 incident).
-        var filas = await (
-            from a in finca_
-            join m in maximos on a.LoteCodigo equals m.Lote
-            where a.DosisExcedida || a.CosechaDesdeUtc == m.Cosecha || a.ReingresoDesdeUtc == m.Reingreso
-            select new { a.LoteCodigo, a.ProductoCodigo, a.FechaHoraFinUtc, a.ReingresoDesdeUtc, a.CosechaDesdeUtc, a.DosisExcedida })
-            .ToListAsync(ct);
+        if (maximos.Count == 0) return Array.Empty<string>().ToLookup(x => x, _ => default(AplicacionVigente)!);
+
+        // Step 2: only rows that can decide a status: from the smallest per-plot maximum on (a short,
+        // indexed date range), plus over-dose rows. Exact per-plot filtering happens in memory.
+        var desdeCosecha = maximos.Values.Min(m => m.Cosecha!.Value);
+        var desdeReingreso = maximos.Values.Min(m => m.Reingreso!.Value);
+        // Three range queries joined with UNION: a single OR made SQLite scan the whole farm index.
+        var excedida = true;
+        var deFinca = db.Aplicaciones.AsNoTracking().Where(a => a.FincaCodigo == finca);
+        if (lotes is not null) deFinca = deFinca.Where(a => lotes.Contains(a.LoteCodigo));
+        var candidatas = deFinca.Where(a => a.CosechaDesdeUtc >= desdeCosecha)
+            .Union(deFinca.Where(a => a.ReingresoDesdeUtc >= desdeReingreso))
+            // Explicit "= @true" comparison: a bare boolean column is not used as an index key by SQLite.
+            .Union(deFinca.Where(a => a.DosisExcedida == excedida))
+            .Select(Proyeccion);
+
+        var lista = await candidatas.ToListAsync(ct);
+        var filas = lista
+            .Where(f => maximos.TryGetValue(f.LoteCodigo, out var m)
+                && (f.DosisExcedida || f.CosechaDesdeUtc == m.Cosecha || f.ReingresoDesdeUtc == m.Reingreso));
 
         return filas.ToLookup(
             f => f.LoteCodigo,

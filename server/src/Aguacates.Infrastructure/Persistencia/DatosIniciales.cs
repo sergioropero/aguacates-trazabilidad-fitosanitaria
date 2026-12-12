@@ -34,6 +34,8 @@ public static class DatosIniciales
     public static async Task CargarAsync(AppDbContext db, ICatalogoProductos catalogo, CancellationToken ct = default)
     {
         await db.Database.EnsureCreatedAsync(ct);
+        // WAL: readers do not block the writer (20 concurrent registrations while coordinators query).
+        await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct);
         if (await db.Lotes.AnyAsync(ct)) return;
 
         var lotes = Lotes().ToList();

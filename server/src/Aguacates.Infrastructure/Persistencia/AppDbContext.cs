@@ -37,6 +37,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             // Status read path (D-04): max harvest / re-entry date per plot without scanning other farms.
             e.HasIndex(a => new { a.FincaCodigo, a.LoteCodigo, a.CosechaDesdeUtc });
             e.HasIndex(a => new { a.FincaCodigo, a.LoteCodigo, a.ReingresoDesdeUtc });
+            e.HasIndex(a => new { a.FincaCodigo, a.CosechaDesdeUtc });
+            e.HasIndex(a => new { a.FincaCodigo, a.ReingresoDesdeUtc });
+            e.HasIndex(a => new { a.FincaCodigo, a.DosisExcedida });
             // Idempotent retries (D-08).
             e.HasIndex(a => new { a.FincaCodigo, a.IdempotencyKey }).IsUnique().HasFilter("IdempotencyKey IS NOT NULL");
         });
